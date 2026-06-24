@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viajando Ando</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
+    <style>
+        body {
+            background-color: azure;
+            text-align: center;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        .gallery img {
+            margin: 10px;
+            border-radius: 8px;
+            width: 400px;
+            height: auto;
+            font-size: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        .gallery {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        button {
+            background-color: #8e452b;
+            color: #ffffff;
+            font-weight: 600;
+            border: none;
+            padding: 15px 20px;
+            cursor: pointer;
+            border-radius: 25px;
+            font-size: 16px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-left: 10px;
+        }
+        button:hover {
+            color: #000000;
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #ffffff;
+        }
+        .button-container {
+            background-color: #8e452b;
+            color: #ffffff;
+            padding: 10px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .info-menu {
+            display: none;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+            margin: 10px auto;
+            width: 50%;
+            position: relative;
+        }
+        .map-container {
+            width: 80%;
+            margin: 20px auto;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        #map {
+            height: 400px;
+            width: 100%;
+        }
+        .cart-icon {
+            position: fixed;
+            right: 20px;
+            top: 20px;
+            background-color: #8e452b;
+            color: white;
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 1001;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        .cart-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: #ff4500;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 12px;
+        }
+        .cart-container {
+            position: fixed;
+            right: -300px;
+            top: 0;
+            width: 300px;
+            height: 100%;
+            background-color: white;
+            box-shadow: -2px 0 10px rgba(0, 0, 0, 0.2);
+            z-index: 1002;
+            transition: right 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .close-cart {
+            cursor: pointer;
+            font-size: 20px;
+            color: #8e452b;
+        }
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .cart-item img {
+            width: 60px;
+            height: 60px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+        .cart-item-info {
+            flex-grow: 1;
+            padding: 0 10px;
+            text-align: left;
+        }
+        .cart-item-name {
+            font-weight: bold;
+        }
+        .cart-item-price {
+            color: #8e452b;
+        }
+        .remove-item {
+            color: #ff4500;
+            cursor: pointer;
+        }
+        .cart-total {
+            font-weight: bold;
+            text-align: right;
+            margin: 20px 0;
+        }
+        .checkout-btn {
+            width: 100%;
+            padding: 10px 0;
+        }
+        .add-to-cart-btn {
+            background-color: #4caf50;
+            margin-top: 10px;
+        }
+        .package-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+        .package-price {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #8e452b;
+        }
+        .payment-form-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .payment-form {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .close-form {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #8e452b;
+        }
+        .form-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #8e452b;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            text-align: left;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .card-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+        .cvv-container {
+            width: 30%;
+        }
+        .expiry-container {
+            width: 65%;
+        }
+        .cvv-container label,
+        .expiry-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            text-align: left;
+        }
+        .cvv-container input,
+        .expiry-container input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .payment-method {
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 0 10px 20px 10px;
+            background-color: #f0f0f0;
+            border: 1px solid #ddd;
+        }
+        .submit-btn {
+            width: 100%;
+            background-color: #4caf50;
+            padding: 15px;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+        .order-summary {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .order-summary h4 {
+            margin-top: 0;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 8px;
+        }
+        .destinations-table {
+            width: 80%;
+            margin: 30px auto;
+            border-collapse: collapse;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .destinations-table th {
+            background-color: #8e452b;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+        .destinations-table tr:nth-child(even) {
+            background-color: #f5f5f5;
+        }
+        .destinations-table tr:hover {
+            background-color: #e9e9e9;
+        }
+        .destinations-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+        }
+        .destinations-table .add-btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .destinations-table .add-btn:hover {
+            background-color: #45a049;
+        }
+        .video-section {
+            margin: 40px auto;
+            width: 90%;
+            max-width: 1200px;
+        }
+        .video-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .video-card {
+            width: 400px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+        .video-card iframe {
+            width: 100%;
+            height: 225px;
+            border: none;
+        }
+        .video-info {
+            padding: 15px;
+            background-color: white;
+        }
+        .video-info h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .video-info p {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .section-title {
+            color: #8e452b;
+            font-size: 2em;
+            margin-bottom: 30px;
+            position: relative;
+            display: inline-block;
+        }
+        .section-title::after {
+            content: '';
+            position: absolute;
+            width: 60%;
+            height: 3px;
+            background-color: #8e452b;
+            bottom: -10px;
+            left: 20%;
+        }
+    </style>
+</head>
+<body>
+    <div class="button-container">
+        <h1>Viajando Ando</h1>
+    </div>
+
+    <div class="cart-icon" onclick="toggleCart()">
+        <i class="fas fa-shopping-cart"></i>
+        <span class="cart-count">0</span>
+    </div>
+
+    <div class="cart-container" id="cart">
+        <div class="cart-header">
+            <h2>Tu Carrito</h2>
+            <span class="close-cart" onclick="toggleCart()"><i class="fas fa-times"></i></span>
+        </div>
+        <div id="cart-items"></div>
+        <div class="cart-total">Total: $<span id="cart-total">0</span></div>
+        <button class="checkout-btn" onclick="showPaymentForm()">Proceder al pago</button>
+    </div>
+
+    <div class="payment-form-container" id="payment-form-container">
+        <div class="payment-form">
+            <span class="close-form" onclick="closePaymentForm()"><i class="fas fa-times"></i></span>
+            <h2 class="form-header">Finaliza tu Reserva</h2>
+
+            <div class="order-summary">
+                <h4>Resumen del Pedido</h4>
+                <div id="order-summary-content"></div>
+                <p><strong>Total a pagar: $<span id="payment-total">0</span></strong></p>
+            </div>
+
+            <div class="payment-method">
+                <i class="fas fa-credit-card fa-2x"></i>
+                <p>Pago con Tarjeta</p>
+            </div>
+
+            <form id="checkout-form" onsubmit="processPayment(event)">
+                <div class="form-group">
+                    <label for="name">Nombre completo</label>
+                    <input type="text" id="name" name="name" required placeholder="Como aparece en tu tarjeta">
+                </div>
+
+                <div class="form-group">
+                    <label for="card-number">Número de tarjeta</label>
+                    <input type="text" id="card-number" name="card-number" required placeholder="0000 0000 0000 0000">
+                </div>
+
+                <div class="card-info">
+                    <div class="expiry-container">
+                        <label for="expiry-date">Fecha de expiración</label>
+                        <input type="text" id="expiry-date" name="expiry-date" required placeholder="MM/AA">
+                    </div>
+                    <div class="cvv-container">
+                        <label for="cvv">CVV</label>
+                        <input type="text" id="cvv" name="cvv" required placeholder="123">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="address">Dirección de facturación</label>
+                    <input type="text" id="address" name="address" required placeholder="Dirección completa">
+                </div>
+
+                <div class="form-group">
+                    <label for="country">País</label>
+                    <select id="country" name="country" required>
+                        <option value="">Selecciona un país</option>
+                        <option value="ar">Argentina</option>
+                        <option value="bo">Bolivia</option>
+                        <option value="cl">Chile</option>
+                        <option value="co">Colombia</option>
+                        <option value="cr">Costa Rica</option>
+                        <option value="cu">Cuba</option>
+                        <option value="ec">Ecuador</option>
+                        <option value="sv">El Salvador</option>
+                        <option value="es">España</option>
+                        <option value="us">Estados Unidos</option>
+                        <option value="gt">Guatemala</option>
+                        <option value="hn">Honduras</option>
+                        <option value="mx">México</option>
+                        <option value="ni">Nicaragua</option>
+                        <option value="pa">Panamá</option>
+                        <option value="py">Paraguay</option>
+                        <option value="pe">Perú</option>
+                        <option value="do">República Dominicana</option>
+                        <option value="uy">Uruguay</option>
+                        <option value="ve">Venezuela</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Teléfono de contacto</label>
+                    <input type="tel" id="phone" name="phone" required placeholder="+123 456 7890">
+                </div>
+
+                <button type="submit" class="submit-btn">Confirmar pago</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="gallery">
+        <img src="https://i.pinimg.com/736x/93/16/8a/93168aa72def06e63ca5ccb105f67f1d.jpg" alt="Torre de Pisa">
+        <img src="https://i.pinimg.com/736x/37/9a/b5/379ab510798c0e6928fbce586e3d90f4.jpg" alt="Coliseo Romano">
+        <img src="https://i.pinimg.com/736x/ee/c6/90/eec69088c3e535774c6a1cdd0a97a2c4.jpg" alt="Santorini">
+    </div>
+
+    <button onclick="toggleMenu(0)">Más Información</button>
+    <div class="info-menu" id="menu-0">
+        <h3>¡Visita la Torre de Pisa!</h3>
+        <p>Descubre la icónica Torre de Pisa, una maravilla arquitectónica famosa por su inclinación única. Ubicada en la hermosa Plaza de los Milagros, rodeada de historia y arte, esta joya medieval te ofrece vistas espectaculares y la oportunidad de tomar la clásica foto "sosteniéndola".</p>
+        <p>Disfruta de la gastronomía local y la magia de Pisa. ¡Un destino imperdible en Italia! ✨</p>
+        <div class="package-info">
+            <div class="package-price">$1,200</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Torre de Pisa', 1200, 'https://i.pinimg.com/736x/93/16/8a/93168aa72def06e63ca5ccb105f67f1d.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <button onclick="toggleMenu(1)">Más Información</button>
+    <div class="info-menu" id="menu-1">
+        <h3>🏛 Coliseo Romano, Italia</h3>
+        <p>Sumérgete en la historia del Imperio Romano visitando el majestuoso Coliseo. Esta antigua arena, testigo de épicas batallas de gladiadores, te transportará a la grandeza de Roma.</p>
+        <p>¡Un ícono que no puedes dejar de conocer! 🇮🇹✨</p>
+        <div class="package-info">
+            <div class="package-price">$1,350</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Coliseo Romano', 1350, 'https://i.pinimg.com/736x/37/9a/b5/379ab510798c0e6928fbce586e3d90f4.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <button onclick="toggleMenu(2)">Más Información</button>
+    <div class="info-menu" id="menu-2">
+        <h3>🌊 Santorini, Grecia</h3>
+        <p>Casas blancas, cúpulas azules y atardeceres de ensueño sobre el mar Egeo.</p>
+        <p>Santorini es el destino perfecto para el romance y la aventura, con playas volcánicas y gastronomía exquisita. ¡Déjate enamorar por su magia! 🇬🇷💙</p>
+        <div class="package-info">
+            <div class="package-price">$1,800</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Santorini', 1800, 'https://i.pinimg.com/736x/ee/c6/90/eec69088c3e535774c6a1cdd0a97a2c4.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <div class="gallery">
+        <img src="https://i.pinimg.com/736x/08/c4/87/08c487b30d364084642cad12ada9bee7.jpg" alt="Fontana di Trevi">
+        <img src="https://i.pinimg.com/736x/3f/7e/63/3f7e638f709bdb32f9b719576cd6a7be.jpg" alt="Cristo Redentor">
+        <img src="https://i.pinimg.com/736x/8d/f2/ca/8df2cac75be905d06ef9cdc9ceee675b.jpg" alt="República Dominicana">
+    </div>
+
+    <button onclick="toggleMenu(3)">Más Información</button>
+    <div class="info-menu" id="menu-3">
+        <h3>⛲ Fontana di Trevi, Roma</h3>
+        <p>Lanza una moneda y pide un deseo en la mítica Fontana di Trevi, una de las fuentes más bellas del mundo.</p>
+        <p>Su espectacular arquitectura barroca y el sonido del agua crean una experiencia mágica en el corazón de Roma. ¡No olvides tu deseo! 💦✨</p>
+        <div class="package-info">
+            <div class="package-price">$1,250</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Fontana di Trevi', 1250, 'https://i.pinimg.com/736x/08/c4/87/08c487b30d364084642cad12ada9bee7.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <button onclick="toggleMenu(4)">Más Información</button>
+    <div class="info-menu" id="menu-4">
+        <h3>✝ Cristo Redentor, Brasil</h3>
+        <p>Con los brazos abiertos sobre Río de Janeiro, el Cristo Redentor es símbolo de paz y una de las 7 maravillas del mundo moderno.</p>
+        <p>Desde su cima, disfruta de vistas impresionantes de la ciudad y el mar. ¡Una visita obligatoria en Brasil! 🇧🇷🗿</p>
+        <div class="package-info">
+            <div class="package-price">$1,500</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Cristo Redentor', 1500, 'https://i.pinimg.com/736x/3f/7e/63/3f7e638f709bdb32f9b719576cd6a7be.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <button onclick="toggleMenu(5)">Más Información</button>
+    <div class="info-menu" id="menu-5">
+        <h3>🏝 República Dominicana</h3>
+        <p>Playas de arena blanca, aguas turquesas y un ritmo caribeño inigualable.</p>
+        <p>Desde Punta Cana hasta Samaná, la República Dominicana lo tiene todo: cultura, aventura y la calidez de su gente. ¡El paraíso te espera! 🇩🇴🌴</p>
+        <div class="package-info">
+            <div class="package-price">$1,400</div>
+            <button class="add-to-cart-btn" onclick="addToCart('República Dominicana', 1400, 'https://i.pinimg.com/736x/8d/f2/ca/8df2cac75be905d06ef9cdc9ceee675b.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <div class="gallery">
+        <img src="https://i.pinimg.com/474x/4e/af/0d/4eaf0daf9dcbb985fd3a6a1149268a71.jpg" alt="Bora Bora">
+        <img src="https://i.pinimg.com/736x/c5/9a/86/c59a86e6fe9cace1c64568a4337ac869.jpg" alt="San Andrés, Colombia">
+        <img src="https://i.pinimg.com/736x/d6/ae/06/d6ae068723ec1a3b093533b95b067f3e.jpg" alt="Portugal">
+    </div>
+
+    <button onclick="toggleMenu(6)">Más Información</button>
+    <div class="info-menu" id="menu-6">
+        <h3>🏖 Bora Bora, Polinesia Francesa</h3>
+        <p>Un destino de ensueño con aguas cristalinas y bungalows flotantes. Bora Bora es sinónimo de lujo, romance y naturaleza exuberante. ¡Un paraíso en la Tierra! 🌺🏝</p>
+        <div class="package-info">
+            <div class="package-price">$2,500</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Bora Bora', 2500, 'https://i.pinimg.com/474x/4e/af/0d/4eaf0daf9dcbb985fd3a6a1149268a71.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <button onclick="toggleMenu(7)">Más Información</button>
+    <div class="info-menu" id="menu-7">
+        <h3>🇨🇴 Colombia: Encanto y Diversidad</h3>
+        <p>Desde las coloridas calles de Cartagena hasta el verde del Eje Cafetero, Colombia lo tiene todo.</p>
+        <p>Cultura, gastronomía y paisajes únicos te esperan. ¡Vívelo y enamórate! 💛💙❤️</p>
+        <div class="package-info">
+            <div class="package-price">$1,350</div>
+            <button class="add-to-cart-btn" onclick="addToCart('San Andrés, Colombia', 1350, 'https://i.pinimg.com/736x/c5/9a/86/c59a86e6fe9cace1c64568a4337ac869.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <button onclick="toggleMenu(8)">Más Información</button>
+    <div class="info-menu" id="menu-8">
+        <h3>🇵🇹 Portugal: Historia y Belleza Atlántica</h3>
+        <p>Lisboa y Oporto te cautivarán con su arquitectura, gastronomía y el sonido del fado. Portugal es una joya europea llena de encanto, historia y playas espectaculares.</p>
+        <p>¡Descúbrelo! 🇵🇹✨</p>
+        <div class="package-info">
+            <div class="package-price">$1,450</div>
+            <button class="add-to-cart-btn" onclick="addToCart('Portugal', 1450, 'https://i.pinimg.com/736x/d6/ae/06/d6ae068723ec1a3b093533b95b067f3e.jpg')">Añadir al carrito</button>
+        </div>
+    </div>
+
+    <h2 class="section-title">Comparativa de Destinos</h2>
+
+    <table class="destinations-table">
+        <thead>
+            <tr>
+                <th>Destino</th>
+                <th>País</th>
+                <th>Precio</th>
+                <th>Duración</th>
+                <th>Temporada ideal</th>
+                <th>Popularidad</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Torre de Pisa</td>
+                <td>Italia</td>
+                <td>$1,200</td>
+                <td>5 días</td>
+                <td>Primavera, Otoño</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Torre de Pisa', 1200, 'https://i.pinimg.com/736x/93/16/8a/93168aa72def06e63ca5ccb105f67f1d.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>Coliseo Romano</td>
+                <td>Italia</td>
+                <td>$1,350</td>
+                <td>6 días</td>
+                <td>Primavera, Otoño</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Coliseo Romano', 1350, 'https://i.pinimg.com/736x/37/9a/b5/379ab510798c0e6928fbce586e3d90f4.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>Santorini</td>
+                <td>Grecia</td>
+                <td>$1,800</td>
+                <td>7 días</td>
+                <td>Verano</td>
+                <td>⭐⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Santorini', 1800, 'https://i.pinimg.com/736x/ee/c6/90/eec69088c3e535774c6a1cdd0a97a2c4.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>Fontana di Trevi</td>
+                <td>Italia</td>
+                <td>$1,250</td>
+                <td>4 días</td>
+                <td>Primavera</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Fontana di Trevi', 1250, 'https://i.pinimg.com/736x/08/c4/87/08c487b30d364084642cad12ada9bee7.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>Cristo Redentor</td>
+                <td>Brasil</td>
+                <td>$1,500</td>
+                <td>6 días</td>
+                <td>Otoño</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Cristo Redentor', 1500, 'https://i.pinimg.com/736x/3f/7e/63/3f7e638f709bdb32f9b719576cd6a7be.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>República Dominicana</td>
+                <td>República Dominicana</td>
+                <td>$1,400</td>
+                <td>7 días</td>
+                <td>Todo el año</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('República Dominicana', 1400, 'https://i.pinimg.com/736x/8d/f2/ca/8df2cac75be905d06ef9cdc9ceee675b.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>Bora Bora</td>
+                <td>Polinesia Francesa</td>
+                <td>$2,500</td>
+                <td>10 días</td>
+                <td>Invierno, Primavera</td>
+                <td>⭐⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Bora Bora', 2500, 'https://i.pinimg.com/474x/4e/af/0d/4eaf0daf9dcbb985fd3a6a1149268a71.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>San Andrés</td>
+                <td>Colombia</td>
+                <td>$1,350</td>
+                <td>5 días</td>
+                <td>Todo el año</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('San Andrés, Colombia', 1350, 'https://i.pinimg.com/736x/c5/9a/86/c59a86e6fe9cace1c64568a4337ac869.jpg')">Añadir</button></td>
+            </tr>
+            <tr>
+                <td>Lisboa</td>
+                <td>Portugal</td>
+                <td>$1,450</td>
+                <td>6 días</td>
+                <td>Primavera, Otoño</td>
+                <td>⭐⭐⭐⭐</td>
+                <td><button class="add-btn" onclick="addToCart('Portugal', 1450, 'https://i.pinimg.com/736x/d6/ae/06/d6ae068723ec1a3b093533b95b067f3e.jpg')">Añadir</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 class="section-title">Nuestros Destinos en el Mapa</h2>
+    <div class="map-container">
+        <div id="map"></div>
+    </div>
+
+    <div class="video-section">
+        <h2 class="section-title">Videos de Nuestros Destinos</h2>
+        <div class="video-container">
+            <div class="video-card">
+                <iframe src="https://www.youtube.com/embed/DEJx0CYrDHk" title="Italia: Torre de Pisa" allowfullscreen></iframe>
+                <div class="video-info">
+                    <h3>Torre de Pisa, Italia</h3>
+                    <p>Descubre uno de los monumentos más icónicos del mundo.</p>
+                </div>
+            </div>
+            <div class="video-card">
+                <iframe src="https://www.youtube.com/embed/cfT1gxJRL70" title="Santorini" allowfullscreen></iframe>
+                <div class="video-info">
+                    <h3>Santorini, Grecia</h3>
+                    <p>Playas, vistas y atardeceres inolvidables.</p>
+                </div>
+            </div>
+            <div class="video-card">
+                <iframe src="https://www.youtube.com/embed/aUM_J1zh3uM" title="República Dominicana" allowfullscreen></iframe>
+                <div class="video-info">
+                    <h3>República Dominicana</h3>
+                    <p>El paraíso caribeño que te espera.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        function toggleMenu(id) {
+            const menu = document.getElementById('menu-' + id);
+            if (menu.style.display === 'block') {
+                menu.style.display = 'none';
+            } else {
+                const menus = document.getElementsByClassName('info-menu');
+                for (let i = 0; i < menus.length; i++) {
+                    menus[i].style.display = 'none';
+                }
+                menu.style.display = 'block';
+            }
+        }
+
+        let cart = [];
+
+        function addToCart(name, price, image) {
+            const existingItem = cart.find(item => item.name === name);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ name: name, price: price, image: image, quantity: 1 });
+            }
+            updateCartUI();
+            alert(`¡${name} añadido al carrito!`);
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartItems = document.getElementById('cart-items');
+            const cartCount = document.querySelector('.cart-count');
+            const cartTotal = document.getElementById('cart-total');
+
+            cartItems.innerHTML = '';
+
+            let total = 0;
+            let count = 0;
+
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                count += item.quantity;
+
+                const itemElement = document.createElement('div');
+                itemElement.className = 'cart-item';
+                itemElement.innerHTML = `
+                    <img src="${item.image}" alt="${item.name}">
+                    <div class="cart-item-info">
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-price">$${item.price}</div>
+                        <div>Cantidad: ${item.quantity}</div>
+                    </div>
+                    <div class="remove-item" onclick="removeFromCart(${index})">
+                        <i class="fas fa-trash"></i>
+                    </div>
+                `;
+                cartItems.appendChild(itemElement);
+            });
+
+            cartCount.textContent = count;
+            cartTotal.textContent = total;
+
+            const paymentTotal = document.getElementById('payment-total');
+            if (paymentTotal) {
+                paymentTotal.textContent = total;
+            }
+        }
+
+        function toggleCart() {
+            const cartEl = document.getElementById('cart');
+            if (cartEl.style.right === '0px') {
+                cartEl.style.right = '-300px';
+            } else {
+                cartEl.style.right = '0px';
+            }
+        }
+
+        function showPaymentForm() {
+            const paymentForm = document.getElementById('payment-form-container');
+            paymentForm.style.display = 'flex';
+
+            const orderSummary = document.getElementById('order-summary-content');
+            orderSummary.innerHTML = '';
+
+            cart.forEach(item => {
+                const itemElement = document.createElement('div');
+                itemElement.innerHTML = `<p>${item.name} x ${item.quantity} <span>$${item.price * item.quantity}</span></p>`;
+                orderSummary.appendChild(itemElement);
+            });
+
+            const paymentTotal = document.getElementById('payment-total');
+            if (paymentTotal) {
+                let total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+                paymentTotal.textContent = total;
+            }
+        }
+
+        function closePaymentForm() {
+            document.getElementById('payment-form-container').style.display = 'none';
+        }
+
+        function processPayment(event) {
+            event.preventDefault();
+            const name = document.getElementById('name').value;
+            const cardNumber = document.getElementById('card-number').value;
+            const expiryDate = document.getElementById('expiry-date').value;
+            const cvv = document.getElementById('cvv').value;
+
+            if (name && cardNumber && expiryDate && cvv) {
+                alert('¡Pago procesado exitosamente! En breve recibirás un correo con tu confirmación de reserva.');
+                cart = [];
+                updateCartUI();
+                closePaymentForm();
+            } else {
+                alert('Por favor, completa todos los campos del formulario.');
+            }
+        }
+
+        window.onload = function () {
+            const map = L.map('map').setView([30, 0], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            const destinations = [
+                { name: "Torre de Pisa", lat: 43.7230, lng: 10.3966 },
+                { name: "Coliseo Romano", lat: 41.8902, lng: 12.4922 },
+                { name: "Santorini", lat: 36.3932, lng: 25.4615 },
+                { name: "Fontana di Trevi", lat: 41.9009, lng: 12.4833 },
+                { name: "Cristo Redentor", lat: -22.9519, lng: -43.2106 },
+                { name: "República Dominicana", lat: 18.7357, lng: -70.1627 },
+                { name: "Bora Bora", lat: -16.5004, lng: -151.7415 },
+                { name: "San Andrés, Colombia", lat: 12.5846, lng: -81.7006 },
+                { name: "Lisboa, Portugal", lat: 38.7223, lng: -9.1393 }
+            ];
+
+            destinations.forEach(dest => {
+                L.marker([dest.lat, dest.lng]).addTo(map).bindPopup(`<b>${dest.name}</b>`);
+            });
+        };
+    </script>
+</body>
+</html>
